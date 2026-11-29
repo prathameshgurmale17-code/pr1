@@ -46,4 +46,7 @@ def create_app(test_config=None):
     return app
 
 
-__all__ = ["create_app", "init_db"]
+# Module-level instance for WSGI / Vercel serverless detection
+app = create_app()
+
+__all__ = ["app", "create_app", "init_db"]
