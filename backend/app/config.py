@@ -20,8 +20,8 @@ def _secret_key():
     except FileNotFoundError:
         pass
     key = secrets.token_urlsafe(48)
-    key_path.write_text(key, encoding="utf-8")
     try:
+        key_path.write_text(key, encoding="utf-8")
         os.chmod(key_path, 0o600)
     except OSError:
         pass

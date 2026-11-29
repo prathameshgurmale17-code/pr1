@@ -1,32 +1,42 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where py >nul 2>nul
-if errorlevel 1 (
-  echo Python launcher "py" was not found. Install Python 3.10+ and enable Add Python to PATH.
-  pause
-  exit /b 1
-)
-if not exist .venv\Scripts\python.exe (
-  echo Creating virtual environment...
-  py -m venv .venv
-  if errorlevel 1 goto error
-)
-echo Installing required packages...
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-if errorlevel 1 goto error
-if not exist people.db (
-  echo Creating first Super Admin account...
-  .venv\Scripts\python.exe run.py --create-admin
-  if errorlevel 1 goto error
+
+set "PYTHON_EXE="
+if exist ".venv\Scripts\python.exe" (
+    set "PYTHON_EXE=.venv\Scripts\python.exe"
 ) else (
-  .venv\Scripts\python.exe run.py --create-admin
+    where python >nul 2>nul
+    if not errorlevel 1 (
+        echo Creating virtual environment with python...
+        python -m venv .venv
+        if exist ".venv\Scripts\python.exe" (
+            set "PYTHON_EXE=.venv\Scripts\python.exe"
+            echo Installing dependencies into virtual environment...
+            "%PYTHON_EXE%" -m pip install -r requirements.txt
+        )
+    )
+    if not defined PYTHON_EXE (
+        where py >nul 2>nul
+        if not errorlevel 1 (
+            echo Creating virtual environment with py...
+            py -m venv .venv
+            if exist ".venv\Scripts\python.exe" (
+                set "PYTHON_EXE=.venv\Scripts\python.exe"
+                echo Installing dependencies into virtual environment...
+                "%PYTHON_EXE%" -m pip install -r requirements.txt
+            )
+        )
+    )
 )
-echo Starting server...
-.venv\Scripts\python.exe run.py
-goto end
-:error
-echo.
-echo Setup failed. Read the error above. Check internet access for package installation.
-:end
+
+if not defined PYTHON_EXE (
+    echo Python was not found. Please install Python 3.10+ and enable "Add Python to PATH".
+    pause
+    exit /b 1
+)
+
+echo Starting Secure People Manager at http://127.0.0.1:5000 ...
+start http://127.0.0.1:5000
+"%PYTHON_EXE%" run.py
 pause
