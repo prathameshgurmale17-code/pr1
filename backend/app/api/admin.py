@@ -6,6 +6,7 @@ from ..db import get_db
 from ..security import roles_required
 
 
+
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
 

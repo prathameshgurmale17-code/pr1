@@ -1,6 +1,7 @@
 import logging
+from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 
 from .api import register_blueprints
 from .config import load_config
@@ -9,7 +10,8 @@ from .security import register_security
 
 
 def create_app(test_config=None):
-    app = Flask(__name__)
+    dist_dir = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    app = Flask(__name__, static_folder=str(dist_dir) if dist_dir.exists() else None)
     app.logger.setLevel(logging.INFO)
     app.config.from_mapping(load_config())
     if test_config:
@@ -32,6 +34,14 @@ def create_app(test_config=None):
     @app.errorhandler(413)
     def request_too_large(_error):
         return {"error": "Request exceeds the upload size limit."}, 413
+
+    if dist_dir.exists():
+        @app.route("/", defaults={"path": ""})
+        @app.route("/<path:path>")
+        def serve_frontend(path):
+            if path and (dist_dir / path).exists():
+                return send_from_directory(dist_dir, path)
+            return send_from_directory(dist_dir, "index.html")
 
     return app
 

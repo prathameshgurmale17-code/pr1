@@ -13,9 +13,23 @@ export class ApiError extends Error {
 }
 
 async function getCsrfToken() {
-  const response = await fetch(`${API_ROOT}/auth/csrf`, { credentials: 'same-origin' })
-  const data = await response.json()
-  if (!response.ok) throw new ApiError(data.error || 'Could not start a secure session.', response.status)
+  let response
+  try {
+    response = await fetch(`${API_ROOT}/auth/csrf`, { credentials: 'same-origin' })
+  } catch {
+    throw new ApiError('Cannot connect to the backend server. Please ensure the backend is running.', 503)
+  }
+  const contentType = response.headers.get('content-type') || ''
+  let data = null
+  if (contentType.includes('application/json')) {
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+  }
+  if (!response.ok) throw new ApiError(data?.error || 'Could not start a secure session.', response.status)
+  if (!data?.csrf_token) throw new ApiError('Invalid response from server.', 500)
   csrfToken = data.csrf_token
   return csrfToken
 }
@@ -29,9 +43,21 @@ export async function apiRequest(path, options = {}) {
     headers.set('X-CSRF-Token', csrfToken)
     if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   }
-  const response = await fetch(`${API_ROOT}${path}`, { ...options, method, headers, credentials: 'same-origin' })
+  let response
+  try {
+    response = await fetch(`${API_ROOT}${path}`, { ...options, method, headers, credentials: 'same-origin' })
+  } catch {
+    throw new ApiError('Cannot connect to the backend server. Please ensure the backend is running.', 503)
+  }
   const contentType = response.headers.get('content-type') || ''
-  const data = contentType.includes('application/json') ? await response.json() : null
+  let data = null
+  if (contentType.includes('application/json')) {
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+  }
   if (data?.csrf_token) csrfToken = data.csrf_token
   if (!response.ok) throw new ApiError(data?.error || `Request failed (${response.status}).`, response.status, data?.code, data)
   return data
